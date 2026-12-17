@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800" font-family="'IBM Plex Sans Thai','Tahoma','Leelawadee UI',sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8A1A33"/>
+      <stop offset="100%" stop-color="#4A0819"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#bg)"/>
+  <rect width="600" height="800" fill="url(#shine)"/>
+  <circle cx="548" cy="84" r="170" fill="#E0BC55" opacity="0.10"/>
+  <circle cx="560" cy="690" r="150" fill="#000000" opacity="0.16"/>
+  <circle cx="40" cy="760" r="110" fill="#E0BC55" opacity="0.07"/>
+  <rect x="0" y="0" width="600" height="14" fill="#E0BC55"/>
+  <rect x="56" y="66" width="168" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.12" stroke="#E0BC55" stroke-opacity="0.65"/>
+  <text x="140" y="92" text-anchor="middle" font-size="19" font-weight="600" fill="#FDF3E3">บัญชีและการตลาด</text>
+  <text x="56" y="196" font-size="20" font-weight="600" letter-spacing="3" fill="#E0BC55">KANTANG LIBRARY</text>
+  <rect x="56" y="214" width="64" height="5" rx="2.5" fill="#E0BC55"/>
+  <text x="56" y="262" font-size="21" fill="#F5DDE3" opacity="0.9">หนังสือห้องสมุด</text>
+  <text x="56" y="253" font-size="46" font-weight="700" fill="#FFFFFF">การตลาดดิจิทัลส</text>
+    <text x="56" y="318" font-size="46" font-weight="700" fill="#FFFFFF">ำหรับผู้ประกอบก</text>
+    <text x="56" y="383" font-size="46" font-weight="700" fill="#FFFFFF">ารรุ่นใหม่</text>
+  <rect x="56" y="648" width="48" height="3" fill="#E0BC55" opacity="0.9"/>
+  <text x="56" y="686" font-size="23" font-weight="600" fill="#F7E8EC">ปวีณา ชัยมงคล</text>
+  <text x="56" y="742" font-size="17" fill="#E9C9D1" opacity="0.85">วิทยาลัยการอาชีพกันตัง</text>
+  <text x="544" y="742" text-anchor="end" font-size="17" font-weight="600" fill="#E0BC55">08</text>
+  <rect x="0" y="786" width="600" height="14" fill="#E0BC55" opacity="0.9"/>
+</svg>

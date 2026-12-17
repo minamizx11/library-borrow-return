@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800" role="img" aria-label="เงาใต้ต้นสมอ">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#432735"/>
+      <stop offset="1" stop-color="#27151F"/>
+    </linearGradient>
+    <linearGradient id="spine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity="0.28"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.16"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#bg)"/>
+  
+        <circle cx="470" cy="190" r="128" fill="#DDAA4B" opacity="0.9"/>
+        <circle cx="470" cy="190" r="86" fill="none" stroke="#27151F" stroke-width="3" opacity="0.45"/>
+        <g fill="rgba(249,239,234,0.13)">
+          <circle cx="460" cy="590" r="5"/><circle cx="484" cy="590" r="5"/><circle cx="508" cy="590" r="5"/><circle cx="532" cy="590" r="5"/><circle cx="556" cy="590" r="5"/><circle cx="580" cy="590" r="5"/><circle cx="604" cy="590" r="5"/><circle cx="460" cy="614" r="5"/><circle cx="484" cy="614" r="5"/><circle cx="508" cy="614" r="5"/><circle cx="532" cy="614" r="5"/><circle cx="556" cy="614" r="5"/><circle cx="580" cy="614" r="5"/><circle cx="604" cy="614" r="5"/><circle cx="460" cy="638" r="5"/><circle cx="484" cy="638" r="5"/><circle cx="508" cy="638" r="5"/><circle cx="532" cy="638" r="5"/><circle cx="556" cy="638" r="5"/><circle cx="580" cy="638" r="5"/><circle cx="604" cy="638" r="5"/><circle cx="460" cy="662" r="5"/><circle cx="484" cy="662" r="5"/><circle cx="508" cy="662" r="5"/><circle cx="532" cy="662" r="5"/><circle cx="556" cy="662" r="5"/><circle cx="580" cy="662" r="5"/><circle cx="604" cy="662" r="5"/><circle cx="460" cy="686" r="5"/><circle cx="484" cy="686" r="5"/><circle cx="508" cy="686" r="5"/><circle cx="532" cy="686" r="5"/><circle cx="556" cy="686" r="5"/><circle cx="580" cy="686" r="5"/><circle cx="604" cy="686" r="5"/>
+        </g>
+  <rect width="26" height="800" fill="url(#spine)"/>
+  <g font-family="'Prompt','IBM Plex Sans Thai','Tahoma','Leelawadee UI',sans-serif">
+    <rect x="62" y="64" width="225" height="36" rx="18" fill="#DDAA4B"/>
+    <text x="174.5" y="88" font-size="17" font-weight="600" text-anchor="middle" fill="#27151F">ความรู้ทั่วไป</text>
+    <text x="536" y="88" font-size="17" font-weight="600" text-anchor="end" fill="#F9EFEA" opacity="0.72">BK-013</text>
+    <text x="70" y="390" font-size="66" font-weight="700" fill="#F9EFEA">เงาใต้ต้นสมอ</text>
+    <rect x="70" y="422" width="64" height="6" rx="3" fill="#DDAA4B"/>
+    <text x="70" y="706" font-size="22" font-weight="500" fill="#F9EFEA" opacity="0.92">ลลิล ปัญญาวรรณ</text>
+    <line x1="70" y1="734" x2="530" y2="734" stroke="#F9EFEA" stroke-opacity="0.22" stroke-width="1.5"/>
+    <text x="70" y="762" font-size="15" font-weight="500" fill="#F9EFEA" opacity="0.68">ห้องสมุดวิทยาลัยการอาชีพกันตัง</text>
+    <text x="530" y="762" font-size="15" font-weight="600" text-anchor="end" fill="#F9EFEA" opacity="0.68">BK-013</text>
+  </g>
+</svg>

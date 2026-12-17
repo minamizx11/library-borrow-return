@@ -1,0 +1,11 @@
+{
+  "chat.tools.global.autoApprove": true,
+  "chat.mcp.autoStart": "newAndOutdated",
+  "chat.agent.maxRequests": 100,
+  "chat.tools.terminal.autoApprove": {
+    "rm": false,
+    "rmdir": false,
+    "del": false,
+    "/^Remove-Item\\b/i": false
+  }
+}

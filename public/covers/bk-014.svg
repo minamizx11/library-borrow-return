@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800" role="img" aria-label="ความมั่นคง ปลอดภัยไซเบอร์ เบื้องต้น">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F5ECDD"/>
+      <stop offset="1" stop-color="#E7D8BB"/>
+    </linearGradient>
+    <linearGradient id="spine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity="0.28"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.16"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#bg)"/>
+  
+        <rect x="392" y="104" width="168" height="168" rx="34" fill="rgba(123,17,44,0.12)"/>
+        <rect x="432" y="144" width="168" height="168" rx="34" fill="none" stroke="#7B112C" stroke-width="6"/>
+        <rect x="70" y="640" width="130" height="10" rx="5" fill="#7B112C"/>
+        <circle cx="512" cy="650" r="16" fill="#7B112C"/>
+  <rect width="26" height="800" fill="url(#spine)"/>
+  <g font-family="'Prompt','IBM Plex Sans Thai','Tahoma','Leelawadee UI',sans-serif">
+    <rect x="62" y="64" width="345" height="36" rx="18" fill="#7B112C"/>
+    <text x="234.5" y="88" font-size="17" font-weight="600" text-anchor="middle" fill="#FFF7EE">คอมพิวเตอร์และดิจิทัล</text>
+    <text x="536" y="88" font-size="17" font-weight="600" text-anchor="end" fill="#3B1A20" opacity="0.72">BK-014</text>
+    <text x="70" y="349" font-size="54" font-weight="700" fill="#3B1A20">ความมั่นคง</text>
+    <text x="70" y="420" font-size="54" font-weight="700" fill="#3B1A20">ปลอดภัยไซเบอร์</text>
+    <text x="70" y="491" font-size="54" font-weight="700" fill="#3B1A20">เบื้องต้น</text>
+    <rect x="70" y="523" width="64" height="6" rx="3" fill="#7B112C"/>
+    <text x="70" y="706" font-size="22" font-weight="500" fill="#3B1A20" opacity="0.92">ธีรภัทร์ รักษ์ระบบ</text>
+    <line x1="70" y1="734" x2="530" y2="734" stroke="#3B1A20" stroke-opacity="0.22" stroke-width="1.5"/>
+    <text x="70" y="762" font-size="15" font-weight="500" fill="#3B1A20" opacity="0.68">ห้องสมุดวิทยาลัยการอาชีพกันตัง</text>
+    <text x="530" y="762" font-size="15" font-weight="600" text-anchor="end" fill="#3B1A20" opacity="0.68">BK-014</text>
+  </g>
+</svg>
