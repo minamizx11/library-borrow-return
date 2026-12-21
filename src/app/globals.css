@@ -263,12 +263,53 @@
   }
 
   .maroon-gradient {
-    background-image: linear-gradient(135deg, #7b112c 0%, #5e0c21 48%, #4a0819 100%);
+    background-image: linear-gradient(135deg, rgb(var(--c-primary)) 0%, rgb(var(--c-primary-hover)) 48%, rgb(var(--c-primary-deep)) 100%);
   }
 
-  .skeleton {
+    .skeleton {
     @apply animate-pulse rounded-lg bg-line/60;
   }
+}
+
+/* ========================================================================
+   Accent Theme Overrides — Navy (กรมท่า–ทอง) / Forest (เขียวห้องสมุด–ทอง)
+   อยู่ระดับ root (นอก @layer) เพื่อให้ specificity สูงพอแทนที่ :root และ .dark ได้จริง
+   ======================================================================== */
+
+/* Navy — Light Mode */
+[data-theme="navy"] {
+  --c-primary: 27 54 93;
+  --c-primary-hover: 20 40 70;
+  --c-primary-deep: 15 30 55;
+  --c-primary-soft: 235 240 248;
+  --c-primary-light: 60 90 130;
+}
+
+/* Navy — Dark Mode */
+.dark[data-theme="navy"] {
+  --c-primary: 90 130 180;
+  --c-primary-hover: 110 150 200;
+  --c-primary-deep: 60 90 130;
+  --c-primary-soft: 30 35 45;
+  --c-primary-light: 120 160 210;
+}
+
+/* Forest — Light Mode */
+[data-theme="forest"] {
+  --c-primary: 31 81 63;
+  --c-primary-hover: 23 60 47;
+  --c-primary-deep: 18 45 35;
+  --c-primary-soft: 235 245 240;
+  --c-primary-light: 70 120 100;
+}
+
+/* Forest — Dark Mode */
+.dark[data-theme="forest"] {
+  --c-primary: 70 140 110;
+  --c-primary-hover: 90 160 130;
+  --c-primary-deep: 50 100 80;
+  --c-primary-soft: 25 35 30;
+  --c-primary-light: 100 170 140;
 }
 
 /* ซ่อน Scrollbar บนแถบแท็บแนวนอน (ยังเลื่อนได้ตามปกติ) */
@@ -290,7 +331,7 @@
 .dark .text-primary,
 .dark .hover\:text-primary:hover,
 .dark .group:hover .group-hover\:text-primary {
-  color: #f2a7b8;
+  color: rgb(var(--c-primary-light));
 }
 
 .dark .hover\:bg-white:hover {

@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { getInitials } from "@/lib/mask";
 import { Logo } from "./Logo";
 import { LogoutButton } from "./LogoutButton";
+import { ThemeControls } from "./ThemeControls";
 
 type StudentNavbarProps = {
   user: {
@@ -49,7 +50,7 @@ export function StudentNavbar({ user }: StudentNavbarProps) {
   };
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-stone-200/80 bg-white/95 backdrop-blur-xl">
+    <header className="no-print sticky top-0 z-40 border-b border-stone-200/80 bg-surface/90 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link
           href={isAdmin ? "/admin/dashboard" : "/books"}
@@ -113,6 +114,7 @@ export function StudentNavbar({ user }: StudentNavbarProps) {
             compact
             className="hidden h-9 w-9 border border-line bg-white text-ink-muted hover:border-primary/30 hover:bg-primary-soft hover:text-primary sm:inline-flex"
           />
+          <ThemeControls variant="light" />
 
           <button
             type="button"
@@ -129,7 +131,7 @@ export function StudentNavbar({ user }: StudentNavbarProps) {
 
       {/* เมนูมือถือ */}
       {menuOpen ? (
-        <div id="mobile-menu" className="animate-fade-in border-t border-line/70 bg-white/95 backdrop-blur-xl md:hidden">
+        <div id="mobile-menu" className="animate-fade-in border-t border-line/70 bg-surface/90 backdrop-blur-xl md:hidden">
           <div className="space-y-1.5 px-4 py-4">
             <div className="mb-3 flex items-center gap-3 rounded-lg bg-primary-soft/70 p-3">
               <span
@@ -177,6 +179,7 @@ export function StudentNavbar({ user }: StudentNavbarProps) {
             ) : null}
 
             <LogoutButton className="mt-2 w-full border border-line bg-white py-3 text-ink hover:border-primary/30 hover:bg-primary-soft hover:text-primary" />
+            <ThemeControls variant="light" className="mt-2" />
           </div>
         </div>
       ) : null}

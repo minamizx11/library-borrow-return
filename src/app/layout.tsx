@@ -38,6 +38,13 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               "(function(){try{if(localStorage.getItem('kantang-theme')==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();",
           }}
         />
+        {/* ใช้ธีมสีเสริมที่บันทึกไว้ก่อนวาดหน้า เพื่อไม่ให้สีกระพริบตอนรีเฟรช */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var t=localStorage.getItem('kantang-accent');if(t){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();",
+          }}
+        />
       </head>
       <body className={`${notoSansThai.variable} min-h-screen bg-canvas font-sans text-ink antialiased`}>
         <ToastProvider>{children}</ToastProvider>

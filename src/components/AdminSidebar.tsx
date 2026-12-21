@@ -18,6 +18,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getInitials } from "@/lib/mask";
 import { LogoutButton } from "./LogoutButton";
+import { ThemeControls } from "./ThemeControls";
 
 type AdminSidebarProps = {
   adminName: string;
@@ -162,6 +163,8 @@ export function AdminSidebar({ adminName, username }: AdminSidebarProps) {
             <BookOpen className="h-4 w-4" aria-hidden="true" />
             ไปที่หน้าคลังหนังสือ (มุมมองนักศึกษา)
           </Link>
+
+          <ThemeControls variant="sidebar" className="mt-3" />
 
           <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.08] p-3 backdrop-blur-sm">
             <span

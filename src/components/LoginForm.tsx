@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowRight,
   BookOpen,
   CalendarDays,
   CircleAlert,
@@ -10,6 +9,8 @@ import {
   EyeOff,
   GraduationCap,
   IdCard,
+  Info,
+  Layers,
   Loader2,
   Lock,
   LogIn,
@@ -21,28 +22,51 @@ import { useState, type FormEvent } from "react";
 import { FINE_PER_DAY, LOAN_DAYS, MAX_ACTIVE_BORROWS } from "@/lib/constants";
 import { digitsOnly } from "@/lib/mask";
 import { useToast } from "./Toast";
+import { ThemeControls } from "./ThemeControls";
 
 type Tab = "student" | "admin";
 
-const BENEFITS = [
-  {
-    icon: CalendarDays,
-    title: `ยืมได้นาน ${LOAN_DAYS} วัน`,
-    description: "นับจากวันที่ผู้ดูแลระบบอนุมัติคำขอ",
-  },
-  {
-    icon: BookOpen,
-    title: `ยืมพร้อมกันสูงสุด ${MAX_ACTIVE_BORROWS} เล่ม`,
-    description: "นับรวมรายการที่อยู่ระหว่างรออนุมัติ",
-  },
-  {
-    icon: Clock,
-    title: `ค่าปรับ ${FINE_PER_DAY} บาท/วัน`,
-    description: "คิดเฉพาะวันที่คืนเกินกำหนดของหนังสือ",
-  },
-];
+interface LoginFormProps {
+  nextPath: string;
+  settings?: {
+    borrowDays: number;
+    maxBorrowBooks: number;
+    finePerDay: number;
+  };
+  stats?: {
+    totalTitles: number;
+    totalCategories: number;
+  };
+  enableDemoLogin?: boolean;
+  demoAccounts?: {
+    student: Array<{ studentId: string; nationalId: string; label: string }>;
+    admin: Array<{ username: string; password: string; label: string }>;
+  };
+}
 
-export function LoginForm({ nextPath }: { nextPath: string }) {
+function StatChip({
+  label,
+  value,
+  icon: Icon,
+}: {
+  label: string;
+  value: number;
+  icon: React.ComponentType<any>;
+}) {
+  return (
+    <div className="flex-1 rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm">
+      <div className="flex items-center gap-2">
+        <Icon className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
+        <span className="text-xs font-medium text-white/70 leading-snug">{label}</span>
+      </div>
+      <div className="mt-1.5">
+        <span className="text-lg font-bold tabular-nums text-white leading-none">{value}</span>
+      </div>
+    </div>
+  );
+}
+
+export function LoginForm({ nextPath, settings, stats, enableDemoLogin, demoAccounts }: LoginFormProps) {
   const { toast } = useToast();
 
   const [tab, setTab] = useState<Tab>("student");
@@ -55,8 +79,33 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
+  const [showSecurityInfo, setShowSecurityInfo] = useState(false);
+
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // ใช้ค่าจากฐานข้อมูลจริง หากดึงไม่ได้ให้ fallback เป็นค่าคงที่จาก constants.ts
+  const borrowDays = settings?.borrowDays ?? LOAN_DAYS;
+  const maxBorrowBooks = settings?.maxBorrowBooks ?? MAX_ACTIVE_BORROWS;
+  const finePerDay = settings?.finePerDay ?? FINE_PER_DAY;
+
+  const BENEFITS = [
+    {
+      icon: CalendarDays,
+      title: `ยืมได้นาน ${borrowDays} วัน`,
+      description: "นับจากวันที่ผู้ดูแลระบบอนุมัติคำขอ",
+    },
+    {
+      icon: BookOpen,
+      title: `ยืมพร้อมกันสูงสุด ${maxBorrowBooks} เล่ม`,
+      description: "นับรวมรายการที่อยู่ระหว่างรออนุมัติ",
+    },
+    {
+      icon: Clock,
+      title: `ค่าปรับ ${finePerDay} บาท/วัน`,
+      description: "คิดเฉพาะวันที่คืนเกินกำหนดของหนังสือ",
+    },
+  ];
 
   function switchTab(next: Tab) {
     if (next === tab) return;
@@ -73,6 +122,20 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
       return nextPath;
     }
     return "/books";
+  }
+
+  function fillDemoAccount(role: Tab, credentials: { studentId?: string; nationalId?: string; username?: string; password?: string }) {
+    setTab(role);
+    setError(null);
+    if (role === "student") {
+      setStudentId(credentials.studentId ?? "");
+      setNationalId(credentials.nationalId ?? "");
+      handleStudentSubmit({ preventDefault: () => {} } as unknown as FormEvent<HTMLFormElement>);
+    } else {
+      setUsername(credentials.username ?? "");
+      setPassword(credentials.password ?? "");
+      handleAdminSubmit({ preventDefault: () => {} } as unknown as FormEvent<HTMLFormElement>);
+    }
   }
 
   async function handleStudentSubmit(event: FormEvent<HTMLFormElement>) {
@@ -152,13 +215,22 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
       {/* พื้นหลังตกแต่งโทนเลือดหมู–ทองแบบบาง ๆ */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent" />
+        {/* Radial glows — จาง ๆ ไม่แย่งสายตา */}
+        <div className="absolute top-[20%] left-[15%] w-72 h-72 rounded-full bg-primary/10 dark:bg-primary/20 blur-[120px] pointer-events-none" />
+        <div className="absolute bottom-[20%] right-[15%] w-72 h-72 rounded-full bg-accent/10 dark:bg-accent/20 blur-[120px] pointer-events-none" />
+        {/* Dot grid pattern — ลายตารางจุดบาง ๆ */}
+        <div className="absolute inset-0 [background-image:radial-gradient(#c59b27_1px,transparent_1px)] [background-size:28px_28px] [background-opacity:0.06] dark:[background-opacity:0.04] pointer-events-none" />
       </div>
 
-      <main className="relative z-10 grid w-full max-w-[1000px] animate-fade-up overflow-hidden bg-surface md:min-h-[calc(100dvh-32px)] md:max-h-[720px] md:rounded-2xl md:border md:border-white/80 md:shadow-lift md:backdrop-blur-xl md:grid-cols-[1.04fr_1fr]">
+      <main className="relative z-10 grid w-full max-w-[1000px] animate-fade-up overflow-hidden bg-surface md:min-h-[calc(100dvh-32px)] md:max-h-[860px] md:rounded-2xl md:border md:border-white/80 md:shadow-lift md:backdrop-blur-xl md:grid-cols-[1.04fr_1fr]">
         {/* ฝั่งซ้าย: แบรนด์และข้อมูลห้องสมุด */}
         <section className="maroon-gradient relative overflow-hidden px-4 py-3 text-white md:p-8 lg:p-10">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             <div className="absolute inset-y-0 right-0 w-px bg-gradient-to-b from-accent/40 via-white/10 to-transparent" />
+            {/* แสงฟุ้งสีทองมุมล่างซ้าย */}
+            <div className="absolute bottom-[-25%] left-[-10%] w-64 h-64 rounded-full bg-accent/20 dark:bg-accent/30 blur-[80px] pointer-events-none" />
+            {/* ลาย dot pattern จาง ๆ บนพื้นหลังฝั่งซ้าย (นุ่มตา ไม่รบกวนการอ่าน) */}
+            <div className="absolute inset-0 [background-image:radial-gradient(#ffffff_1px,transparent_1px)] [background-size:20px_20px] [background-opacity:0.03] dark:[background-opacity:0.02] pointer-events-none" />
           </div>
 
           <div className="relative flex h-full flex-col">
@@ -174,7 +246,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
               </div>
             </div>
 
-            <div className="hidden md:block md:mt-8 lg:mt-10">
+            <div className="hidden md:block md:mt-6 lg:mt-8">
               <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/90 ring-1 ring-white/15">
                 <MapPin className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
                 อำเภอกันตัง จังหวัดตรัง
@@ -206,14 +278,32 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
               </ul>
             </div>
 
-            <p className="mt-8 hidden text-xs text-white/55 lg:mt-auto lg:block lg:pt-8">
+            {/* สถิติคลังหนังสือ */}
+            {stats && (
+              <div className="mt-6 hidden md:flex gap-3">
+                <StatChip label="รายการหนังสือทั้งหมด" value={stats.totalTitles} icon={BookOpen} />
+                <StatChip label="หมวดหมู่หนังสือ" value={stats.totalCategories} icon={Layers} />
+              </div>
+            )}
+
+            <p className="mt-auto hidden md:block text-xs leading-relaxed text-white/70 lg:mt-8 lg:block">
+              <Clock className="inline h-3.5 w-3.5 mr-1.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
+              เปิดบริการจันทร์–ศุกร์ 08:30–16:30 น. (หยุดเสาร์–อาทิตย์และวันหยุดราชการ)
+            </p>
+
+            <p className="mt-6 hidden text-xs text-white/55 lg:mt-auto lg:block lg:pt-6">
               โครงงานระดับประกาศนียบัตรวิชาชีพชั้นสูง ชั้นปีที่ 2 (ปวส.2)
             </p>
           </div>
         </section>
 
         {/* ฝั่งขวา: ฟอร์มเข้าสู่ระบบ (Glass Card) */}
-        <section className="glass flex flex-col justify-center px-4 py-4 sm:px-8 md:px-7 md:py-6 lg:px-10">
+        <section className="glass relative flex flex-col justify-center px-4 py-4 sm:px-8 md:px-7 md:py-6 lg:px-10">
+
+          <div className="absolute top-4 right-4 z-20">
+            <ThemeControls variant="light" />
+          </div>
+
           <div className="mx-auto w-full max-w-sm">
             <div className="hidden items-center gap-2 md:flex">
               <span className="h-1 w-7 rounded-full bg-accent" aria-hidden="true" />
@@ -431,12 +521,78 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
               </form>
             )}
 
+            {/* สลับบัญชีทดสอบด่วน (เฉพาะโหมดพัฒนา) */}
+            {enableDemoLogin && demoAccounts && (
+              <div className="mt-5 rounded-xl border border-line/60 bg-primary-soft/50 p-3 md:mt-6 md:p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <h3 className="text-xs font-semibold text-ink">สลับบัญชีทดสอบด่วน</h3>
+                  <span className="h-5 w-5 shrink-0 rounded-full border border-line bg-surface px-2 text-[10px] font-semibold text-ink-muted">
+                    DEV
+                  </span>
+                </div>
+                <p className="text-[10px] text-ink-muted leading-relaxed mb-3">
+                  สำหรับทดสอบในเครื่องพัฒนา กดแล้วจะสลับแท็บ กรอกข้อมูล และเข้าสู่ระบบให้อัตโนมัติ
+                </p>
+
+                {/* นักศึกษา */}
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-[10px] font-semibold text-ink-muted">นักศึกษา</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 mb-4">
+                  {demoAccounts.student.map((acc) => (
+                    <button
+                      key={acc.studentId}
+                      type="button"
+                      onClick={() => fillDemoAccount("student", acc)}
+                      aria-label={acc.label}
+                      title={acc.label}
+                      className="min-h-[36px] rounded-lg border border-line/70 bg-surface px-2.5 py-2 text-[11px] font-medium text-ink transition hover:border-primary/40 hover:bg-primary-soft hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+                    >
+                      {acc.studentId}
+                    </button>
+                  ))}
+                </div>
+
+                {/* ผู้ดูแลระบบ */}
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-[10px] font-semibold text-ink-muted">ผู้ดูแลระบบ</span>
+                </div>
+                <div className="grid grid-cols-1 gap-2">
+                  {demoAccounts.admin.map((acc) => (
+                    <button
+                      key={acc.username}
+                      type="button"
+                      onClick={() => fillDemoAccount("admin", acc)}
+                      aria-label={acc.label}
+                      title={acc.label}
+                      className="min-h-[36px] rounded-lg border border-line/70 bg-surface px-2.5 py-2 text-[11px] font-medium text-ink transition hover:border-primary/40 hover:bg-primary-soft hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+                    >
+                      {acc.username}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="mt-4 flex items-center justify-between border-t border-line/80 pt-3 text-xs text-ink-muted md:mt-6 md:pt-4">
-              <span className="inline-flex items-center gap-1.5 leading-relaxed">
+              <span className="inline-flex items-center gap-1.5 leading-relaxed cursor-default select-none">
                 <Lock className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 เซสชันถูกเข้ารหัสและเก็บในคุกกี้แบบ HttpOnly
               </span>
-              <ArrowRight className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => setShowSecurityInfo((prev) => !prev)}
+                aria-expanded={showSecurityInfo}
+                className="inline-flex items-center gap-1.5 rounded-md p-1.5 text-ink-muted transition hover:bg-primary-soft hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+              >
+                <Info className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                {showSecurityInfo ? "ย่อ" : "รายละเอียด"}
+              </button>
+              {showSecurityInfo && (
+                <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+                  เซสชันถูกเข้ารหัสและเก็บในคุกกี้แบบ HttpOnly เข้าถึงได้เฉพาะฝั่งเซิร์ฟเวอร์ ป้องกันการขโมยข้อมูลผ่านสคริปต์บนเบราว์เซอร์
+                </p>
+              )}
             </div>
           </div>
         </section>
