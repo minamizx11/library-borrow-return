@@ -100,8 +100,8 @@ export const STATUS_META: Record<string, StatusMeta> = {
   },
   returned: {
     label: "คืนแล้ว",
-    badge: "bg-status-green text-status-greenText",
-    dot: "bg-[#16A34A]",
+    badge: "bg-[#77897F]/15 text-[#4F6258] dark:bg-[#77897F]/25 dark:text-[#D9E4DD]",
+    dot: "bg-[#77897F]",
   },
   rejected: {
     label: "ไม่อนุมัติ",

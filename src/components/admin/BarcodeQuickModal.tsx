@@ -4,13 +4,15 @@ import {
   BookOpen,
   CircleAlert,
   Loader2,
+  QrCode,
   ScanBarcode,
   Search,
   Undo2,
   UserCheck,
+  UserRound,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { BookCover } from "@/components/BookCover";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal } from "@/components/Modal";
@@ -59,12 +61,23 @@ type StudentInfo = {
 type ConfirmState = { type: "borrow" } | { type: "return"; borrow: ActiveBorrow } | null;
 
 /**
- * Modal "สแกนบาร์โค้ด" บนแดชบอร์ด — รองรับเครื่องยิงบาร์โค้ด (USB/Bluetooth ที่ทำงานเหมือนคีย์บอร์ด + Enter)
- * หรือพิมพ์รหัสหนังสือเพื่อค้นหา แล้วยืมด่วน (บันทึกการยืมทันที) หรือรับคืนด่วนได้ในหน้าต่างเดียว
+ * Modal "สแกนบาร์โค้ด / QR" — ใช้ได้ทั้งหน้าแดชบอร์ดและหน้าจัดการยืม–คืน
+ * รองรับการยิง QR บัตรสมาชิก (รหัสนักศึกษา 10 หลัก) และบาร์โค้ดหนังสือ (เช่น GB-001)
+ * ด้วยเครื่องยิงแบบพิมพ์+Enter หรือพิมพ์รหัสและกดปุ่มด้วยมือ จากนั้นยืมหรือรับคืนได้ทันที
  */
 export function BarcodeQuickModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
   const { toast } = useToast();
+
+  const studentInputRef = useRef<HTMLInputElement>(null);
+  const bookInputRef = useRef<HTMLInputElement>(null);
+  const studentRequestRef = useRef(0);
+  const bookRequestRef = useRef(0);
+
+  const [studentId, setStudentId] = useState("");
+  const [studentBusy, setStudentBusy] = useState(false);
+  const [studentError, setStudentError] = useState<string | null>(null);
+  const [student, setStudent] = useState<StudentInfo | null>(null);
 
   const [code, setCode] = useState("");
   const [lookupBusy, setLookupBusy] = useState(false);
@@ -72,32 +85,65 @@ export function BarcodeQuickModal({ open, onClose }: { open: boolean; onClose: (
   const [book, setBook] = useState<LookupBook | null>(null);
   const [activeBorrows, setActiveBorrows] = useState<ActiveBorrow[]>([]);
 
-  const [studentId, setStudentId] = useState("");
-  const [studentBusy, setStudentBusy] = useState(false);
-  const [studentError, setStudentError] = useState<string | null>(null);
-  const [student, setStudent] = useState<StudentInfo | null>(null);
-
   const [confirm, setConfirm] = useState<ConfirmState>(null);
   const [actionBusy, setActionBusy] = useState(false);
 
   // รีเซ็ตสถานะทุกครั้งที่เปิด Modal ใหม่
   useEffect(() => {
     if (!open) return;
+    studentRequestRef.current += 1;
+    bookRequestRef.current += 1;
+    setStudentId("");
+    setStudentBusy(false);
+    setStudentError(null);
+    setStudent(null);
     setCode("");
     setLookupBusy(false);
     setLookupError(null);
     setBook(null);
     setActiveBorrows([]);
-    setStudentId("");
-    setStudentBusy(false);
-    setStudentError(null);
-    setStudent(null);
     setConfirm(null);
     setActionBusy(false);
   }, [open]);
 
+  const lookupStudent = useCallback(async (raw: string) => {
+    const normalized = digitsOnly(raw).slice(0, 10);
+    const requestId = ++studentRequestRef.current;
+    if (normalized.length !== 10) {
+      setStudent(null);
+      setStudentBusy(false);
+      setStudentError("รหัสนักศึกษาต้องเป็นตัวเลข 10 หลัก กรุณาตรวจสอบอีกครั้ง");
+      return;
+    }
+    setStudentBusy(true);
+    setStudentError(null);
+    try {
+      const response = await fetch(`/api/admin/students/lookup?studentId=${encodeURIComponent(normalized)}`, {
+        cache: "no-store",
+      });
+      const data = (await response.json()) as { error?: string; student?: StudentInfo };
+      if (requestId !== studentRequestRef.current) return;
+      if (!response.ok || !data.student) {
+        setStudent(null);
+        setStudentError(data.error ?? "ไม่พบนักศึกษาตามรหัสที่ระบุ");
+        return;
+      }
+      setStudent(data.student);
+      setStudentError(null);
+      setStudentId(data.student.studentId);
+    } catch {
+      if (requestId === studentRequestRef.current) {
+        setStudent(null);
+        setStudentError("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง");
+      }
+    } finally {
+      if (requestId === studentRequestRef.current) setStudentBusy(false);
+    }
+  }, []);
+
   const fetchBook = useCallback(async (rawCode: string, silent = false) => {
     const normalized = rawCode.trim().toUpperCase();
+    const requestId = ++bookRequestRef.current;
     if (!normalized) {
       if (!silent) setLookupError("กรุณายิงบาร์โค้ดหรือพิมพ์รหัสหนังสือก่อนค้นหา");
       return;
@@ -115,6 +161,7 @@ export function BarcodeQuickModal({ open, onClose }: { open: boolean; onClose: (
         book?: LookupBook;
         activeBorrows?: ActiveBorrow[];
       };
+      if (requestId !== bookRequestRef.current) return;
       if (!response.ok || !data.book) {
         if (!silent) {
           setBook(null);
@@ -130,56 +177,43 @@ export function BarcodeQuickModal({ open, onClose }: { open: boolean; onClose: (
     } catch {
       if (!silent) setLookupError("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง");
     } finally {
-      if (!silent) setLookupBusy(false);
+      if (!silent && requestId === bookRequestRef.current) setLookupBusy(false);
     }
   }, []);
 
-  function handleLookupSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (lookupBusy) return;
-    void fetchBook(code);
-  }
-
-  // ตรวจสอบรหัสนักศึกษาอัตโนมัติเมื่อพิมพ์ครบ 10 หลัก
+  // ตรวจสอบรหัสนักศึกษาอัตโนมัติเมื่อสแกน QR หรือพิมพ์ครบ 10 หลัก
   useEffect(() => {
-    if (!open || !book) return;
+    if (!open) return;
     if (studentId.length !== 10) {
+      studentRequestRef.current += 1;
       setStudent(null);
       setStudentError(null);
       setStudentBusy(false);
       return;
     }
-    let cancelled = false;
-    setStudentBusy(true);
-    setStudentError(null);
-    const timer = window.setTimeout(async () => {
-      try {
-        const response = await fetch(`/api/admin/students/lookup?studentId=${encodeURIComponent(studentId)}`, {
-          cache: "no-store",
-        });
-        const data = (await response.json()) as { error?: string; student?: StudentInfo };
-        if (cancelled) return;
-        if (!response.ok || !data.student) {
-          setStudent(null);
-          setStudentError(data.error ?? "ไม่พบนักศึกษาตามรหัสที่ระบุ");
-          return;
-        }
-        setStudent(data.student);
-        setStudentError(null);
-      } catch {
-        if (!cancelled) {
-          setStudent(null);
-          setStudentError("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง");
-        }
-      } finally {
-        if (!cancelled) setStudentBusy(false);
-      }
+    const timer = window.setTimeout(() => {
+      void lookupStudent(studentId);
     }, 250);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [open, book, studentId]);
+    return () => window.clearTimeout(timer);
+  }, [open, studentId, lookupStudent]);
+
+  // เลื่อนโฟกัสไปช่องถัดไปเมื่อสแกนรายการแรกสำเร็จ เพื่อสแกนต่อได้เร็วขึ้น
+  useEffect(() => {
+    if (!open || !student || book) return;
+    bookInputRef.current?.focus();
+  }, [open, student, book]);
+
+  function handleStudentSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (studentBusy || actionBusy) return;
+    void lookupStudent(studentId);
+  }
+
+  function handleBookSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (lookupBusy || actionBusy) return;
+    void fetchBook(code);
+  }
 
   function closeModal() {
     if (actionBusy || lookupBusy) return;
@@ -215,7 +249,7 @@ export function BarcodeQuickModal({ open, onClose }: { open: boolean; onClose: (
           body: JSON.stringify({
             studentId: student.studentId,
             bookId: book.id,
-            note: "บันทึกการยืมด่วนผ่านการสแกนบาร์โค้ด (แดชบอร์ด)",
+            note: "บันทึกการยืมด่วนผ่านการสแกนบาร์โค้ด/QR",
           }),
         });
         const data = (await response.json()) as { error?: string; message?: string };
@@ -226,10 +260,14 @@ export function BarcodeQuickModal({ open, onClose }: { open: boolean; onClose: (
         }
         toast(data.message ?? "บันทึกการยืมด่วนเรียบร้อยแล้ว", "success");
         setConfirm(null);
+        // เคลียร์นักศึกษาเพื่อสแกนบัตรสมาชิกคนถัดไป และอัปเดตจำนวนคงเหลือของหนังสือเล่มเดิม
+        studentRequestRef.current += 1;
         setStudentId("");
         setStudent(null);
+        setStudentError(null);
         await fetchBook(book.bookCode, true);
         router.refresh();
+        window.setTimeout(() => studentInputRef.current?.focus(), 0);
       } else {
         const response = await fetch(`/api/admin/borrows/${confirm.borrow.id}/return`, { method: "POST" });
         const data = (await response.json()) as { error?: string; message?: string };
@@ -253,68 +291,175 @@ export function BarcodeQuickModal({ open, onClose }: { open: boolean; onClose: (
   }
 
   const confirmBorrow = confirm?.type === "borrow";
+  const studentBlocked = Boolean(
+    student && (!student.isActive || student.activeCount >= MAX_ACTIVE_BORROWS),
+  );
+  const canBorrow = Boolean(
+    book && student && !studentBlocked && book.availableQty > 0 && !studentBusy && !lookupBusy,
+  );
 
   return (
     <>
       <Modal
         open={open}
-        title="สแกนบาร์โค้ด — ยืม–คืนด่วน"
-        description={`ยิงบาร์โค้ดหรือพิมพ์รหัสหนังสือ (เช่น BK-001) แล้วกด Enter เพื่อค้นหาและทำรายการยืม–คืนทันที (ยืมได้ครั้งละ ${LOAN_DAYS} วัน)`}
+        title="สแกนบาร์โค้ด / QR — ยืม–คืนด่วน"
+        description={`ยิง QR บัตรสมาชิก (รหัสนักศึกษา 10 หลัก) และบาร์โค้ดหนังสือ (เช่น GB-001) แล้วกด Enter หรือพิมพ์รหัสด้วยมือเพื่อยืม–คืนทันที (ยืมได้ครั้งละ ${LOAN_DAYS} วัน)`}
         onClose={closeModal}
         busy={actionBusy || lookupBusy}
         size="xl"
       >
         <div className="space-y-4">
-          {/* ช่องยิง/พิมพ์รหัสหนังสือ */}
-          <form onSubmit={handleLookupSubmit} className="space-y-2">
-            <label htmlFor="barcode-book-code" className="field-label">
-              บาร์โค้ด / รหัสหนังสือ <span className="text-primary">*</span>
-            </label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <div className="relative flex-1">
-                <ScanBarcode
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-primary"
-                  aria-hidden="true"
-                />
-                <input
-                  id="barcode-book-code"
-                  type="text"
-                  value={code}
-                  onChange={(event) => {
-                    setCode(event.target.value.toUpperCase());
-                    setLookupError(null);
-                  }}
-                  autoFocus
-                  autoComplete="off"
-                  maxLength={20}
-                  placeholder="ยิงบาร์โค้ดหรือพิมพ์รหัสหนังสือ เช่น BK-001"
-                  className="field-input pl-11 font-mono tabular-nums tracking-wide"
-                  disabled={lookupBusy || actionBusy}
-                />
+          {/* ขั้นที่ 1–2: ช่องสแกน/กรอกรหัสนักศึกษาและรหัสหนังสือ */}
+          <div className="grid gap-3.5 lg:grid-cols-2">
+            <section className="rounded-xl border border-line/70 bg-canvas/40 p-4">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="font-display text-sm font-bold text-ink">1. QR บัตรสมาชิก</h3>
+                  <p className="text-[11px] leading-relaxed text-ink-muted">
+                    สแกน QR บนบัตรสมาชิกดิจิทัล หรือพิมพ์รหัสนักศึกษา 10 หลัก
+                  </p>
+                </div>
               </div>
-              <button type="submit" disabled={lookupBusy || actionBusy} className="btn-primary shrink-0">
-                {lookupBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Search className="h-4 w-4" aria-hidden="true" />
-                )}
-                {lookupBusy ? "กำลังค้นหา..." : "ค้นหาหนังสือ"}
-              </button>
-            </div>
-            <p className="text-xs leading-relaxed text-ink-muted">
-              เครื่องยิงบาร์โค้ดจะพิมพ์รหัสและกด Enter ให้อัตโนมัติ — หรือจะพิมพ์รหัสหนังสือด้วยมือแล้วกดปุ่ม “ค้นหาหนังสือ” ก็ได้
-            </p>
-          </form>
+              <form onSubmit={handleStudentSubmit} className="mt-3 space-y-2">
+                <label htmlFor="barcode-student-id" className="field-label text-xs">
+                  รหัสนักศึกษา (10 หลัก) <span className="text-primary">*</span>
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <div className="relative min-w-0 flex-1">
+                    <UserRound
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-faint"
+                      aria-hidden="true"
+                    />
+                    <input
+                      ref={studentInputRef}
+                      id="barcode-student-id"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={10}
+                      value={studentId}
+                      onChange={(event) => {
+                        setStudentId(digitsOnly(event.target.value).slice(0, 10));
+                        setStudentError(null);
+                      }}
+                      autoFocus
+                      placeholder="ยิง QR หรือพิมพ์ เช่น 6601100001"
+                      className="field-input pl-11 tabular-nums tracking-wide"
+                      disabled={actionBusy}
+                    />
+                  </div>
+                  <button type="submit" disabled={studentBusy || actionBusy} className="btn-outline shrink-0 px-3.5 py-2.5">
+                    {studentBusy ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Search className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    ตรวจสอบ
+                  </button>
+                </div>
 
-          {lookupError ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-status-red px-3.5 py-3 text-sm font-medium leading-relaxed text-status-redText"
-            >
-              <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{lookupError}</span>
-            </div>
-          ) : null}
+                {studentBusy ? (
+                  <p className="flex items-center gap-1.5 text-xs text-ink-muted">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    กำลังตรวจสอบข้อมูลนักศึกษา...
+                  </p>
+                ) : null}
+
+                {studentError ? (
+                  <p role="alert" className="rounded-lg bg-status-red px-3 py-2 text-xs font-medium leading-relaxed text-status-redText">
+                    {studentError}
+                  </p>
+                ) : null}
+
+                {student ? (
+                  <div
+                    className={`rounded-lg px-3.5 py-2.5 text-xs leading-relaxed ${
+                      !studentBlocked
+                        ? "bg-[#77897F]/15 text-[#3F5249] dark:bg-[#77897F]/25 dark:text-[#D9E4DD]"
+                        : "bg-status-red text-status-redText"
+                    }`}
+                  >
+                    <p className="flex items-center gap-1.5 font-semibold">
+                      <UserCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {student.fullName}
+                      {!student.isActive ? " (บัญชีถูกระงับการใช้งาน)" : ""}
+                    </p>
+                    <p className="mt-0.5 tabular-nums">
+                      รหัส {student.studentId} · {student.department ?? "-"} · ระดับชั้น {student.level ?? "-"} · ยืม/ขอค้างอยู่{" "}
+                      <span className="font-semibold">
+                        {student.activeCount}/{MAX_ACTIVE_BORROWS}
+                      </span>{" "}
+                      เล่ม
+                    </p>
+                  </div>
+                ) : null}
+              </form>
+            </section>
+
+            <section className="rounded-xl border border-line/70 bg-canvas/40 p-4">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-dark">
+                  <ScanBarcode className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="font-display text-sm font-bold text-ink">2. บาร์โค้ดหนังสือ</h3>
+                  <p className="text-[11px] leading-relaxed text-ink-muted">
+                    ยิงบาร์โค้ดหรือพิมพ์รหัสหนังสือ เช่น GB-001 แล้วกด Enter
+                  </p>
+                </div>
+              </div>
+              <form onSubmit={handleBookSubmit} className="mt-3 space-y-2">
+                <label htmlFor="barcode-book-code" className="field-label text-xs">
+                  รหัสหนังสือ / บาร์โค้ด <span className="text-primary">*</span>
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <div className="relative min-w-0 flex-1">
+                    <ScanBarcode
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-primary"
+                      aria-hidden="true"
+                    />
+                    <input
+                      ref={bookInputRef}
+                      id="barcode-book-code"
+                      type="text"
+                      value={code}
+                      onChange={(event) => {
+                        setCode(event.target.value.toUpperCase());
+                        setLookupError(null);
+                      }}
+                      autoComplete="off"
+                      maxLength={20}
+                      placeholder="ยิงบาร์โค้ดหรือพิมพ์ เช่น GB-001"
+                      className="field-input pl-11 font-mono tracking-wide"
+                      disabled={lookupBusy || actionBusy}
+                    />
+                  </div>
+                  <button type="submit" disabled={lookupBusy || actionBusy} className="btn-primary shrink-0 px-3.5 py-2.5">
+                    {lookupBusy ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Search className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {lookupBusy ? "กำลังค้นหา..." : "ค้นหาหนังสือ"}
+                  </button>
+                </div>
+                {lookupError ? (
+                  <p role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-status-red px-3 py-2 text-xs font-medium leading-relaxed text-status-redText">
+                    <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {lookupError}
+                  </p>
+                ) : null}
+              </form>
+            </section>
+          </div>
+
+          <p className="text-[11px] leading-relaxed text-ink-muted">
+            รองรับเครื่องยิงบาร์โค้ด/QR แบบ USB หรือ Bluetooth ที่ทำงานเสมือนคีย์บอร์ด (พิมพ์รหัสและกด Enter อัตโนมัติ)
+            หรือจะพิมพ์รหัสแล้วกดปุ่ม “ตรวจสอบ” / “ค้นหาหนังสือ” ก็ได้ — สแกนช่องใดก่อนก็ได้
+          </p>
 
           {book ? (
             <>
@@ -335,7 +480,7 @@ export function BarcodeQuickModal({ open, onClose }: { open: boolean; onClose: (
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold leading-none ${
                         book.availableQty > 0
-                          ? "bg-status-green text-status-greenText"
+                          ? "bg-[#77897F]/15 text-[#4F6258] dark:bg-[#77897F]/25 dark:text-[#D9E4DD]"
                           : "bg-status-red text-status-redText"
                       }`}
                     >
@@ -356,86 +501,29 @@ export function BarcodeQuickModal({ open, onClose }: { open: boolean; onClose: (
                       <UserCheck className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div>
-                      <h3 className="font-display text-sm font-bold text-ink">ยืมด่วน</h3>
+                      <h3 className="font-display text-sm font-bold text-ink">ยืมด่วนหน้าร้าน</h3>
                       <p className="text-[11px] text-ink-muted">บันทึกการยืมทันที (ตัดสต็อก 1 เล่ม · กำหนดคืน {LOAN_DAYS} วัน)</p>
                     </div>
                   </div>
 
                   <div className="mt-3 space-y-2">
-                    <label htmlFor="barcode-student-id" className="field-label text-xs">
-                      รหัสนักศึกษา (10 หลัก)
-                    </label>
-                    <div className="relative">
-                      <Search
-                        className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-faint"
-                        aria-hidden="true"
-                      />
-                      <input
-                        id="barcode-student-id"
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="off"
-                        maxLength={10}
-                        value={studentId}
-                        onChange={(event) => setStudentId(digitsOnly(event.target.value).slice(0, 10))}
-                        placeholder="พิมพ์หรือยิงบาร์โค้ดรหัสนักศึกษา"
-                        className="field-input pl-11 tabular-nums tracking-wide"
-                        disabled={actionBusy}
-                      />
-                    </div>
-
-                    {studentBusy ? (
-                      <p className="flex items-center gap-1.5 text-xs text-ink-muted">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                        กำลังตรวจสอบข้อมูลนักศึกษา...
+                    {!student ? (
+                      <p className="rounded-lg border border-dashed border-line bg-canvas/60 px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
+                        สแกน QR บัตรสมาชิกหรือกรอกรหัสนักศึกษาในช่องที่ 1 เพื่อเปิดใช้งานปุ่มยืมด่วน
                       </p>
-                    ) : null}
-
-                    {studentError ? (
-                      <p className="rounded-lg bg-status-red px-3 py-2 text-xs font-medium leading-relaxed text-status-redText">
-                        {studentError}
-                      </p>
-                    ) : null}
-
-                    {student ? (
-                      <div
-                        className={`rounded-lg px-3.5 py-2.5 text-xs leading-relaxed ${
-                          student.isActive && student.activeCount < MAX_ACTIVE_BORROWS
-                            ? "bg-status-green text-status-greenText"
-                            : "bg-status-red text-status-redText"
-                        }`}
-                      >
-                        <p className="font-semibold">
-                          {student.fullName} {student.isActive ? "" : "(บัญชีถูกระงับการใช้งาน)"}
-                        </p>
-                        <p className="mt-0.5">
-                          {student.department ?? "-"} · ระดับชั้น {student.level ?? "-"} · ยืม/ขอค้างอยู่{" "}
-                          <span className="font-semibold tabular-nums">
-                            {student.activeCount}/{MAX_ACTIVE_BORROWS}
-                          </span>{" "}
-                          เล่ม
-                        </p>
-                      </div>
                     ) : null}
 
                     <button
                       type="button"
                       onClick={requestBorrow}
-                      disabled={
-                        actionBusy ||
-                        studentBusy ||
-                        !student ||
-                        !student.isActive ||
-                        student.activeCount >= MAX_ACTIVE_BORROWS ||
-                        book.availableQty <= 0
-                      }
+                      disabled={actionBusy || !canBorrow}
                       className="btn-success w-full"
                     >
                       <BookOpen className="h-4 w-4" aria-hidden="true" />
                       บันทึกการยืมด่วน
                     </button>
                     {book.availableQty <= 0 ? (
-                      <p className="text-[11px] leading-relaxed text-ink-muted">
+                      <p className="text-[11px] leading-relaxed text-status-redText">
                         ไม่สามารถยืมด่วนได้เนื่องจากหนังสือหมดสต็อก
                       </p>
                     ) : null}
@@ -500,7 +588,11 @@ export function BarcodeQuickModal({ open, onClose }: { open: boolean; onClose: (
                 </section>
               </div>
             </>
-          ) : null}
+          ) : (
+            <p className="rounded-xl border border-dashed border-line bg-canvas/50 px-4 py-3 text-xs leading-relaxed text-ink-muted">
+              สแกนบาร์โค้ดหรือรหัสหนังสือเพื่อแสดงข้อมูลหนังสือ รายการยืมที่ค้างอยู่ และปุ่มยืม–คืนด่วน
+            </p>
+          )}
         </div>
       </Modal>
 

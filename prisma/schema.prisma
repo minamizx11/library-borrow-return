@@ -32,6 +32,7 @@ model User {
 
   borrowRecords   BorrowRecord[] @relation("Borrower")
   approvedRecords BorrowRecord[] @relation("ApprovedBy")
+  favorites       Favorite[]
 
   @@index([role])
   @@map("users")
@@ -57,6 +58,7 @@ model Book {
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   borrowRecords BorrowRecord[]
+  favorites     Favorite[]
 
   @@index([category])
   @@map("books")
@@ -83,6 +85,8 @@ model BorrowRecord {
   fineHandledBy Int?     @map("fine_handled_by")
   fineNote     String?   @map("fine_note")
   receiptNo    String?   @map("receipt_no")
+  renewCount   Int       @default(0) @map("renew_count") // จำนวนครั้งที่ขอต่อเวลา (สูงสุด 1 ครั้ง/รายการ)
+  renewedAt    DateTime? @map("renewed_at") // วันที่ขอต่อเวลาล่าสุด
   approvedBy Int?      @map("approved_by") // ผู้ดูแลระบบที่อนุมัติ/บันทึกการยืม
   note       String?
   createdAt  DateTime  @default(now()) @map("created_at")
@@ -124,4 +128,20 @@ model AuditLog {
   @@index([createdAt])
   @@index([action])
   @@map("audit_logs")
+}
+
+/// ตาราง favorites — รายการหนังสือที่นักศึกษาบันทึกไว้
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  bookId    Int      @map("book_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bookId])
+  @@index([userId])
+  @@index([bookId])
+  @@map("favorites")
 }

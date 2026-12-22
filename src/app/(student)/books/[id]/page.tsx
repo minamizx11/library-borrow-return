@@ -15,6 +15,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BookCover } from "@/components/BookCover";
 import { BorrowButton } from "@/components/BorrowButton";
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { getCurrentUser } from "@/lib/auth";
 import { syncOverdueRecords } from "@/lib/borrow-server";
 import {
@@ -51,10 +52,17 @@ export default async function BookDetailPage({ params }: PageProps) {
   const book = await prisma.book.findUnique({ where: { id: bookId } });
   if (!book) notFound();
 
-  const activeRecords = await prisma.borrowRecord.findMany({
-    where: { userId: user.id, status: { in: [...LIMIT_STATUSES] } },
-    select: { bookId: true, status: true, dueDate: true },
-  });
+  const [activeRecords, favorite] = await Promise.all([
+    prisma.borrowRecord.findMany({
+      where: { userId: user.id, status: { in: [...LIMIT_STATUSES] } },
+      select: { bookId: true, status: true, dueDate: true },
+    }),
+    prisma.favorite.findUnique({
+      where: { userId_bookId: { userId: user.id, bookId: book.id } },
+      select: { id: true },
+    }),
+  ]);
+  const isSaved = Boolean(favorite);
   const activeCount = activeRecords.length;
   const existing = activeRecords.find((record) => record.bookId === book.id);
   const isStudent = user.role === "student";
@@ -131,10 +139,15 @@ export default async function BookDetailPage({ params }: PageProps) {
         {/* คอลัมน์ขวา: รายละเอียดหนังสือ + กล่องส่งคำขอยืม */}
         <div className="min-w-0 space-y-5">
           <header className="card p-5 sm:p-6">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
-              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              {book.category}
-            </span>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                {book.category}
+              </span>
+              {isStudent ? (
+                <FavoriteButton bookId={book.id} initialSaved={isSaved} variant="pill" />
+              ) : null}
+            </div>
             <h1 className="mt-3 font-display text-2xl font-bold leading-snug text-ink sm:text-[28px]">
               {book.title}
             </h1>

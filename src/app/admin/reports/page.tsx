@@ -305,9 +305,9 @@ export default async function AdminReportsPage({
         ))}
       </section>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         {/* หนังสือยอดนิยม */}
-        <section className="card print-plain overflow-hidden">
+        <section className="card print-plain min-w-0 overflow-hidden">
           <div className="flex items-center justify-between gap-3 border-b border-line/70 px-5 py-4">
             <div>
               <h2 className="font-display text-base font-bold text-ink">หนังสือยอดนิยม</h2>
@@ -383,7 +383,7 @@ export default async function AdminReportsPage({
         </section>
 
         {/* สรุปตามหมวดหมู่ + สถานะปัจจุบัน */}
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <section className="card print-plain overflow-hidden">
             <div className="flex items-center justify-between gap-3 border-b border-line/70 px-5 py-4">
               <div>

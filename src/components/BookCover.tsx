@@ -79,7 +79,14 @@ export function BookCover({
           className="h-full w-full object-cover"
         />
         {status ? (
-          <span className="absolute right-2.5 top-2.5 rounded-full border border-white/50 bg-white/95 px-2.5 py-1 text-[10px] font-semibold leading-none text-primary shadow-soft">
+          <span
+            className={clsx(
+              "absolute right-2.5 top-2.5 rounded-full px-2.5 py-1 text-[10px] font-semibold leading-none shadow-soft backdrop-blur-sm",
+              status === "ว่าง"
+                ? "border border-white/30 bg-[#77897F] text-white shadow-[0_2px_6px_rgba(0,0,0,0.22)]"
+                : "border border-white/30 bg-[#991B1B]/95 text-white shadow-[0_2px_6px_rgba(0,0,0,0.22)]"
+            )}
+          >
             {status}
           </span>
         ) : null}
@@ -114,7 +121,14 @@ export function BookCover({
         <div aria-hidden="true" className="absolute bottom-2 left-2 right-[9px] top-2 rounded-l-[2px] rounded-r-lg border border-[#C59B43]/60" />
 
         {status ? (
-          <span className="absolute right-3 top-3 z-10 rounded-full border border-white/50 bg-white/95 px-2.5 py-1 text-[9px] font-semibold leading-none text-primary shadow-soft">
+          <span
+            className={clsx(
+              "absolute right-3 top-3 z-10 rounded-full px-2.5 py-1 text-[9px] font-semibold leading-none backdrop-blur-sm",
+              status === "ว่าง"
+                ? "border border-white/30 bg-[#77897F] text-white shadow-[0_2px_6px_rgba(0,0,0,0.22)]"
+                : "border border-white/30 bg-[#991B1B]/95 text-white shadow-[0_2px_6px_rgba(0,0,0,0.22)]"
+            )}
+          >
             {status}
           </span>
         ) : null}

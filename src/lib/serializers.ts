@@ -72,6 +72,7 @@ export type BorrowRecordDTO = {
   fineStatus: string;
   finePaidAt: Date | null;
   fineHandledBy: number | null;
+  fineHandlerName?: string | null;
   fineNote: string | null;
   receiptNo: string | null;
   note: string | null;

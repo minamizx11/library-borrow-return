@@ -59,7 +59,7 @@ function stockMeta(book: BookDTO): { label: string; className: string } {
   if (book.availableQty <= 1) {
     return { label: "ใกล้หมด", className: "bg-status-amber text-status-amberText" };
   }
-  return { label: "พร้อมให้ยืม", className: "bg-status-green text-status-greenText" };
+  return { label: "พร้อมให้ยืม", className: "bg-[#77897F]/15 text-[#4F6258] dark:bg-[#77897F]/25 dark:text-[#D9E4DD]" };
 }
 
 /** หน้าจัดการคลังหนังสือ — เพิ่ม / แก้ไข / ลบ / อัปเดตจำนวนเล่ม (ระบบคำนวณเล่มคงเหลืออัตโนมัติจากเล่มที่ถูกยืมอยู่) */

@@ -8,12 +8,14 @@ import {
   ClipboardList,
   Loader2,
   Printer,
+  ScanBarcode,
   Search,
   Undo2,
   XCircle,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
+import { BarcodeQuickModal } from "@/components/admin/BarcodeQuickModal";
 import { BorrowSlip } from "@/components/admin/BorrowSlip";
 import { FineReceiptModal } from "@/components/admin/FineReceiptModal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -41,6 +43,8 @@ type BorrowsManagerProps = {
   students: StudentDTO[];
   books: BookDTO[];
   initialTab: TabKey;
+  initialScan?: boolean;
+  currentAdminName?: string;
 };
 
 const DIALOG_CONFIG: Record<
@@ -53,7 +57,14 @@ const DIALOG_CONFIG: Record<
 };
 
 /** หน้าจอจัดการยืม–คืนสำหรับผู้ดูแลระบบ (อนุมัติ / ปฏิเสธ / รับคืน / บันทึกยืมหน้าร้าน) */
-export function BorrowsManager({ records, students, books, initialTab }: BorrowsManagerProps) {
+export function BorrowsManager({
+  records,
+  students,
+  books,
+  initialTab,
+  initialScan = false,
+  currentAdminName = "ผู้ดูแลระบบ",
+}: BorrowsManagerProps) {
   const router = useRouter();
   const { toast } = useToast();
 
@@ -65,6 +76,7 @@ export function BorrowsManager({ records, students, books, initialTab }: Borrows
   const [slipRecord, setSlipRecord] = useState<BorrowRecordDTO | null>(null);
   const [fineReceiptRecord, setFineReceiptRecord] = useState<BorrowRecordDTO | null>(null);
   const [fineBusy, setFineBusy] = useState(false);
+  const [scanOpen, setScanOpen] = useState(initialScan);
 
   const [onsiteOpen, setOnsiteOpen] = useState(false);
   const [onsiteStudentId, setOnsiteStudentId] = useState("");
@@ -217,7 +229,7 @@ export function BorrowsManager({ records, students, books, initialTab }: Borrows
         return (
           <div className="space-y-1">
             <span className="font-semibold tabular-nums text-status-redText">{formatNumber(record.fineAmount)} บาท</span>
-            <span className={clsx("badge text-[10px]", record.fineStatus === "paid" ? "bg-status-green text-status-greenText" : record.fineStatus === "waived" ? "bg-status-gray text-status-grayText" : "bg-status-red text-status-redText")}>
+            <span className={clsx("badge text-[10px]", record.fineStatus === "paid" ? "bg-[#77897F]/15 text-[#4F6258] dark:bg-[#77897F]/25 dark:text-[#D9E4DD]" : record.fineStatus === "waived" ? "bg-status-gray text-status-grayText" : "bg-status-red text-status-redText")}>
               {record.fineStatus === "paid" ? "ชำระแล้ว" : record.fineStatus === "waived" ? "ยกเว้นค่าปรับ" : "ค้างชำระ"}
             </span>
           </div>
@@ -260,7 +272,15 @@ export function BorrowsManager({ records, students, books, initialTab }: Borrows
       if (!response.ok) throw new Error(data.error ?? "ดำเนินการค่าปรับไม่สำเร็จ");
       toast(data.message ?? "บันทึกค่าปรับเรียบร้อยแล้ว", "success");
       router.refresh();
-      if (action === "paid") setFineReceiptRecord({ ...record, fineStatus: "paid", finePaidAt: new Date(), receiptNo: data.receiptNo ?? null });
+      if (action === "paid") {
+        setFineReceiptRecord({
+          ...record,
+          fineStatus: "paid",
+          finePaidAt: new Date(),
+          receiptNo: data.receiptNo ?? null,
+          fineHandlerName: currentAdminName,
+        });
+      }
     } catch (error) {
       toast(error instanceof Error ? error.message : "ดำเนินการค่าปรับไม่สำเร็จ", "error");
     } finally {
@@ -311,12 +331,16 @@ export function BorrowsManager({ records, students, books, initialTab }: Borrows
         </div>
       );
     }
-    if (record.status === "returned" && record.fineStatus === "paid" && record.receiptNo) {
+    if (record.status === "returned" && record.fineAmount > 0 && record.fineStatus === "paid") {
       return (
-        <button type="button" onClick={() => setFineReceiptRecord(record)} className="inline-flex items-center gap-1 rounded-lg border border-primary/20 bg-primary-soft px-2.5 py-1.5 text-xs font-semibold text-primary">
-          <Printer className="h-3.5 w-3.5" />พิมพ์ใบเสร็จ
+        <button type="button" onClick={() => setFineReceiptRecord(record)} className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-primary/20 bg-primary-soft px-2.5 py-1.5 text-xs font-semibold text-primary transition hover:border-primary/40">
+          <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+          พิมพ์ใบเสร็จ
         </button>
       );
+    }
+    if (record.status === "returned" && record.fineAmount > 0 && record.fineStatus === "waived") {
+      return <span className="text-xs font-medium text-ink-muted">ยกเว้นค่าปรับแล้ว</span>;
     }
     return <span className="text-xs text-ink-faint">ดำเนินการแล้ว</span>;
   }
@@ -325,17 +349,23 @@ export function BorrowsManager({ records, students, books, initialTab }: Borrows
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
         <div>
           <h1 className="page-title">จัดการยืม–คืน</h1>
           <p className="page-subtitle">
             อนุมัติหรือปฏิเสธคำขอยืม บันทึกการยืมหน้าร้าน และรับคืนหนังสือพร้อมตัด/คืนสต็อกและคำนวณค่าปรับอัตโนมัติ
           </p>
         </div>
-        <button type="button" onClick={openOnsiteModal} className="btn-primary w-full shrink-0 sm:w-auto">
-          <BookPlus className="h-4 w-4" aria-hidden="true" />
-          บันทึกยืมหน้าร้าน
-        </button>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <button type="button" onClick={() => setScanOpen(true)} className="btn-outline w-full shrink-0 sm:w-auto">
+            <ScanBarcode className="h-4 w-4" aria-hidden="true" />
+            สแกนบาร์โค้ด / QR
+          </button>
+          <button type="button" onClick={openOnsiteModal} className="btn-primary w-full shrink-0 sm:w-auto">
+            <BookPlus className="h-4 w-4" aria-hidden="true" />
+            บันทึกยืมหน้าร้าน
+          </button>
+        </div>
       </header>
 
       {/* แท็บกรองสถานะ + ค้นหา */}
@@ -654,6 +684,20 @@ export function BorrowsManager({ records, students, books, initialTab }: Borrows
       {/* Modal ตัวอย่าง/พิมพ์ใบยืมหรือใบเสร็จค่าปรับ */}
       <BorrowSlip record={slipRecord} onClose={() => setSlipRecord(null)} />
       <FineReceiptModal open={Boolean(fineReceiptRecord)} record={fineReceiptRecord} onClose={() => setFineReceiptRecord(null)} />
+      <BarcodeQuickModal
+        open={scanOpen}
+        onClose={() => {
+          setScanOpen(false);
+          if (typeof window !== "undefined") {
+            const url = new URL(window.location.href);
+            if (url.searchParams.has("scan")) {
+              url.searchParams.delete("scan");
+              window.history.replaceState(null, "", url.toString());
+            }
+          }
+          router.refresh();
+        }}
+      />
 
       {/* Modal บันทึกการยืมหน้าร้าน */}
       <Modal

@@ -31,6 +31,12 @@ const config: Config = {
         surface: token("--c-surface"),
         canvas: token("--c-canvas"),
         line: token("--c-line"),
+        espresso: "#0B0604",
+        walnut: "#5B3B23",
+        burnished: "#9C6326",
+        antique: "#BC904F",
+        parchment: "#D3C4B4",
+        sage: "#77897F",
         ink: {
           DEFAULT: token("--c-ink"),
           muted: token("--c-ink-muted"),

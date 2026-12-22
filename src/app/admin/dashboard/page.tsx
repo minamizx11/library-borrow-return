@@ -191,7 +191,7 @@ export default async function AdminDashboardPage() {
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Link href="/admin/borrows?tab=all&scan=1" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#E5C983]/70 bg-white px-4 py-2.5 text-sm font-semibold text-primary shadow-sm transition hover:bg-[#FFF9EC]">
+            <Link href="/admin/borrows?tab=all&scan=1" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#BC904F]/80 bg-white px-4 py-2.5 text-sm font-semibold text-primary shadow-sm transition hover:bg-[#F7EFD9]">
               <ScanBarcode className="h-4 w-4" aria-hidden="true" />
               สแกนบาร์โค้ด
             </Link>
@@ -209,9 +209,9 @@ export default async function AdminDashboardPage() {
           <Link
             key={kpi.label}
             href={kpi.href}
-            className="group relative flex min-h-[150px] flex-col overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-5 shadow-md transition duration-200 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-lg"
+            className="group relative flex min-h-[150px] flex-col overflow-hidden rounded-2xl border border-line/70 bg-surface p-5 shadow-md transition duration-200 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-lg"
           >
-            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#C59B43] to-[#E5C983]" />
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#BC904F] to-[#E6C992]" />
             <div className="flex items-start gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-[0_6px_14px_-8px_rgba(124,25,46,0.7)]">
                 <kpi.icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
@@ -251,7 +251,9 @@ export default async function AdminDashboardPage() {
           <div className="flex items-center justify-between gap-3 border-b border-line/70 px-5 py-4">
             <div>
               <h2 className="font-display text-base font-bold text-ink">รายการเคลื่อนไหวล่าสุด</h2>
-              <p className="mt-0.5 text-xs text-ink-muted">8 รายการล่าสุดจากการยืม–คืนหนังสือในระบบ</p>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                {formatNumber(recent.length)} รายการล่าสุดจากการยืม–คืนหนังสือในระบบ
+              </p>
             </div>
             <Link
               href="/admin/borrows"
@@ -352,15 +354,15 @@ export default async function AdminDashboardPage() {
         </section>
       </div>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-[#E7C4C4] bg-[#FFF1E8] p-4 shadow-[0_8px_20px_-14px_rgba(68,16,29,0.28)] sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <p className="flex items-start gap-2 text-sm leading-relaxed text-[#7F1D1D] sm:items-center">
+      <section className="flex flex-col gap-3 rounded-2xl border border-status-red bg-status-red/70 p-4 shadow-[0_8px_20px_-14px_rgba(68,16,29,0.28)] sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <p className="flex items-start gap-2 text-sm leading-relaxed text-status-redText sm:items-center">
           <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <span>
             <span className="font-semibold">เกินกำหนดคืน</span>
             <span className="ml-2 tabular-nums">มีรายการเกินกำหนด {formatNumber(overdueCount)} รายการ</span>
           </span>
         </p>
-        <Link href="/admin/borrows?tab=overdue" className="btn-outline shrink-0 border-[#CDB09B] bg-white/70 px-3.5 py-2 text-xs text-[#7F1D1D]">
+        <Link href="/admin/borrows?tab=overdue" className="btn-outline shrink-0 px-3.5 py-2 text-xs text-status-redText">
           ตรวจสอบรายการ
         </Link>
       </section>

@@ -14,6 +14,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LogoutButton } from "@/components/LogoutButton";
+import { DigitalLibraryCard } from "@/components/student/DigitalLibraryCard";
 import { getCurrentUser } from "@/lib/auth";
 import { MAX_ACTIVE_BORROWS, LOAN_DAYS, ROLE_LABEL } from "@/lib/constants";
 import { formatThaiDateLong } from "@/lib/date";
@@ -89,6 +90,17 @@ export default async function ProfilePage() {
           </div>
         </div>
       </section>
+
+      {/* บัตรสมาชิกห้องสมุดดิจิทัลพร้อม QR Code (สำหรับนักศึกษา) */}
+      {!isAdmin && user.studentId ? (
+        <DigitalLibraryCard
+          fullName={user.fullName}
+          studentId={user.studentId}
+          level={user.level}
+          department={user.department}
+          maskedNationalId={maskedNationalId ?? "x-xxxx-xxxxx-xx-x"}
+        />
+      ) : null}
 
       {/* รายละเอียดข้อมูล */}
       <section className="card overflow-hidden">

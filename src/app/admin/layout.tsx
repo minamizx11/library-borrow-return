@@ -48,7 +48,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   }));
 
   return (
-    <div className="min-h-screen bg-[#F2EEE9]">
+    <div className="min-h-screen bg-canvas">
       <AdminSidebar adminName={user.fullName} username={user.username ?? "admin"} />
       <div className="lg:pl-64 print:pl-0">
         <AdminTopbar pendingCount={pendingCount} overdueCount={overdueCount} pendingItems={pendingItems} />

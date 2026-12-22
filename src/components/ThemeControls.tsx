@@ -10,6 +10,8 @@ type Variant = "light" | "sidebar";
 
 interface ThemeControlsProps {
   variant?: Variant;
+  /** จัดปุ่มสลับโหมดและปุ่มสีธีมเรียงแนวนอนแถวเดียว (สำหรับ Navbar) */
+  inline?: boolean;
   className?: string;
 }
 
@@ -26,7 +28,7 @@ const ACCENT_THEMES: Array<{ value: AccentTheme; label: string; color: string }>
  * - mounted state ป้องกัน hydration mismatch
  * - variant "light" สำหรับพื้นขาว (LoginForm / StudentNavbar), "sidebar" สำหรับพื้นสีเข้ม (AdminSidebar)
  */
-export function ThemeControls({ variant = "light", className }: ThemeControlsProps) {
+export function ThemeControls({ variant = "light", inline = false, className }: ThemeControlsProps) {
   const [mounted, setMounted] = useState(false);
   const [theme, setTheme] = useState<Theme>("light");
   const [accentTheme, setAccentTheme] = useState<AccentTheme>("maroon");
@@ -77,7 +79,8 @@ export function ThemeControls({ variant = "light", className }: ThemeControlsPro
   const isSidebar = variant === "sidebar";
 
   const toggleButtonClasses = clsx(
-    "h-10 w-10 shrink-0 items-center justify-center rounded-lg transition focus-visible:ring-2 focus-visible:ring-primary/30",
+    "inline-flex shrink-0 items-center justify-center rounded-lg transition focus-visible:ring-2 focus-visible:ring-primary/30",
+    inline ? "h-9 w-9" : "h-10 w-10",
     isSidebar
       ? "bg-white/10 border border-white/10 text-white hover:bg-white/20"
       : "bg-surface border border-line/70 text-ink hover:bg-primary-soft/70 hover:text-primary"
@@ -97,7 +100,12 @@ export function ThemeControls({ variant = "light", className }: ThemeControlsPro
     : "border-transparent hover:scale-105";
 
   return (
-    <div className={clsx("flex flex-col items-end gap-2", className)}>
+    <div
+      className={clsx(
+        inline ? "flex flex-row items-center gap-2" : "flex flex-col items-end gap-2",
+        className
+      )}
+    >
       <button
         type="button"
         onClick={toggleTheme}
@@ -111,7 +119,12 @@ export function ThemeControls({ variant = "light", className }: ThemeControlsPro
           <Moon className={iconClasses} strokeWidth={1.75} />
         )}
       </button>
-      <div className="flex items-end gap-1.5">
+      <div
+        className={clsx(
+          "items-center gap-1.5",
+          inline ? "hidden md:flex lg:hidden xl:flex" : "flex items-end"
+        )}
+      >
         {ACCENT_THEMES.map(({ value, label, color }) => (
           <button
             key={value}

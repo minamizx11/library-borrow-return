@@ -12,12 +12,14 @@ import { redirect } from "next/navigation";
 import { BookCover } from "@/components/BookCover";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusBadge } from "@/components/StatusBadge";
+import { RenewBorrowControl } from "@/components/student/RenewBorrowControl";
 import { getCurrentUser } from "@/lib/auth";
 import { getOverdueDays } from "@/lib/borrow";
 import { syncOverdueRecords } from "@/lib/borrow-server";
 import { FINE_PER_DAY, MAX_ACTIVE_BORROWS, LOAN_DAYS } from "@/lib/constants";
 import { calendarDaysBetween, formatNumber, formatThaiDate, formatThaiDateTime } from "@/lib/date";
 import { prisma } from "@/lib/prisma";
+import { getLibrarySettings } from "@/lib/settings";
 
 export const metadata: Metadata = {
   title: "การยืมของฉัน",
@@ -33,6 +35,7 @@ export default async function MyBorrowsPage({
   if (!user) redirect("/login");
 
   await syncOverdueRecords();
+  const settings = await getLibrarySettings();
 
   const params = await searchParams;
   const rawStatus = Array.isArray(params.status) ? params.status[0] : params.status;
@@ -61,6 +64,8 @@ export default async function MyBorrowsPage({
       returnedAt: record.returnedAt,
       fineAmount: isReturned ? record.fineAmount : 0,
       fineStatus: record.fineStatus,
+      renewCount: record.renewCount,
+      renewedAt: record.renewedAt,
       note: record.note,
       overdueDays: isReturned ? returnedLateDays : isOverdue ? daysOverdueNow : 0,
       estimatedFine: isOverdue ? daysOverdueNow * FINE_PER_DAY : 0,
@@ -116,7 +121,7 @@ export default async function MyBorrowsPage({
   ];
 
   return (
-    <div className="-mx-4 -my-6 min-h-[calc(100dvh-8rem)] bg-[#F6F3F0] px-4 py-6 sm:-mx-6 sm:-my-8 sm:px-6 lg:-mx-8 lg:px-8 lg:py-8">
+    <div className="-mx-4 -my-6 min-h-[calc(100dvh-8rem)] bg-canvas px-4 py-6 sm:-mx-6 sm:-my-8 sm:px-6 lg:-mx-8 lg:px-8 lg:py-8">
       <div className="mx-auto max-w-7xl space-y-5">
       <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -233,7 +238,7 @@ export default async function MyBorrowsPage({
             return (
               <article
                 key={item.id}
-                className={`rounded-2xl border border-l-4 border-stone-200/80 bg-white p-4 shadow-[0_2px_12px_-3px_rgba(68,16,29,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5 ${statusEdge}`}
+                className={`rounded-2xl border border-l-4 border-line/70 bg-surface p-4 shadow-[0_2px_12px_-3px_rgba(68,16,29,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5 ${statusEdge}`}
               >
                 <div className="flex flex-col gap-4 sm:flex-row">
                   <Link
@@ -268,7 +273,7 @@ export default async function MyBorrowsPage({
                       <StatusBadge status={item.status} />
                     </div>
 
-                    <dl className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-stone-200/60 bg-stone-50/90 px-4 py-3 text-xs sm:grid-cols-4">
+                    <dl className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-line/60 bg-canvas/80 px-4 py-3 text-xs sm:grid-cols-4">
                       <div>
                         <dt className="text-ink-muted">ยื่นคำขอเมื่อ</dt>
                         <dd className="mt-0.5 tabular-nums font-medium text-ink">{formatThaiDateTime(item.createdAt)}</dd>
@@ -336,6 +341,16 @@ export default async function MyBorrowsPage({
                           กำลังยืมอยู่{items.length > 0 ? " · กรุณาคืนภายในวันครบกำหนด" : ""}
                         </p>
                       ) : null}
+
+                      <RenewBorrowControl
+                        recordId={item.id}
+                        bookTitle={item.book.title}
+                        dueDateIso={item.dueDate ? item.dueDate.toISOString() : null}
+                        dueDateLabel={item.dueDate ? formatThaiDate(item.dueDate, "long") : "-"}
+                        renewDays={settings.borrowDays}
+                        renewCount={item.renewCount}
+                        status={item.status}
+                      />
 
                       {item.status === "pending" ? (
                         <p className="inline-flex items-start gap-1.5 rounded-xl border border-amber-200/70 bg-status-amber px-3 py-2 text-xs font-medium leading-relaxed text-status-amberText">
